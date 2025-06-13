@@ -58,6 +58,15 @@ CAN网络上的所有节点必须运行在相同的标称比特率下，但噪�
 拓展帧
 ![image](https://github.com/user-attachments/assets/280f1c1f-9454-4134-b91e-aeccdefe957b)
 
+# 2 基于FC4150ReferenceManual的FLEXCAN学习(FC4150F2M)
+## 2.1 概括
+有6路FLEXCAN，其中CAN0-CAN2支持CANFD
+协议支持：ISO 11898-1/CAN 2.0 B
+当使用CANFD时，不能使用The Legacy Rx FIFO，需要使用The Enhanced Rx FIFO；
+![image](https://github.com/user-attachments/assets/db62ead8-00ad-4ec3-851a-c11e96ef2dfe)；
+邮箱系统是由一组MB(Message Buffer)组成的，用于储存配置、控制数据、时间戳、消息ID和数据。每32个MB有一个控制字段，如MBDSR0控制MB0-MB31；
+FDCTRL 寄存器中描述了可用于给定数据字节数的 FD MB 数量；
+
 
 
 
