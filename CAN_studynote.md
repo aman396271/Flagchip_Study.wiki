@@ -51,6 +51,12 @@ CAN网络上的所有节点必须运行在相同的标称比特率下，但噪�
 ![image](https://github.com/user-attachments/assets/d7238b7d-62b4-4c66-a203-990d154bca64)
 个人的理解是：当发送端发出跳变沿，接收端根据当前所处Tq值，增大PHASE_SEG1或减小PHASE_SEG2，以实现采样点和发送端的同步，由于位填充机制的存在，不论发送内容如何，CAN发送端会一直有跳变沿的存在，保证了同步更新地足够快。
 **
+## 1.3 帧
+基本帧格式
+![image](https://github.com/user-attachments/assets/4018046c-afe5-455b-b45e-27949e74d99c)
+![image](https://github.com/user-attachments/assets/d49f5f49-a89b-44cd-828f-048a66ae9402)
+拓展帧
+![image](https://github.com/user-attachments/assets/280f1c1f-9454-4134-b91e-aeccdefe957b)
 
 
 
