@@ -104,6 +104,8 @@ FLEXCAN_HandleType  g_tCan0 =
 ```
 * FIFO配置 *
 ```C
+    FLEXCAN_FifoFilterType  aFifoList[8];
+    FLEXCAN_FifoFilterType  *pFifo;
     tInitCfg.tRxFifoFilterCfg.bEnFifo = 1U;
     /* legacy fifo */
     tInitCfg.tRxFifoFilterCfg.eFifoType = FLEXCAN_LEGACY_FIFO;
@@ -152,15 +154,14 @@ FLEXCAN_HandleType  g_tCan0 =
 ```
 * 波特率配置 *
 ```C
-FLEXCAN_InitType *const pInitCfg; //配置指针
-uint32_t         u32ClkHz;
-u32ClkHz = PCC_GetPccFunctionClock(PCC_CLK_CAN0); //得知CAN0时钟
-/* 在CAN0时钟频率在16M，如果要设置500kHz，计算公式16M/2/(1+8+4+3)*/
- pInitCfg->tNormalBaud.u32Presdiv = 2;
- pInitCfg->tNormalBaud.u32Propseg = 8;
- pInitCfg->tNormalBaud.u32Pseg1 = 4;
- pInitCfg->tNormalBaud.u32Pseg2 = 3;
- pInitCfg->tNormalBaud.u32Rjw = 2;
+    static uint32_t         u32ClkHz;
+    u32ClkHz = PCC_GetPccFunctionClock(PCC_CLK_CAN0); //得知CAN0时钟
+    /* 在CAN0时钟频率在16M，如果要设置500kHz，计算公式16M/2/(1+8+4+3)*/
+    tInitCfg.tNormalBaud.u32Presdiv = 2;
+    tInitCfg.tNormalBaud.u32Propseg = 8;
+    tInitCfg.tNormalBaud.u32Pseg1 = 4;
+    tInitCfg.tNormalBaud.u32Pseg2 = 3;
+    tInitCfg.tNormalBaud.u32Rjw = 2;
 ```
 * CANFD及PretendedNetwork配置 *
 ```C
