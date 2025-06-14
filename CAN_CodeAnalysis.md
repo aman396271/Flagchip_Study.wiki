@@ -1,7 +1,6 @@
 # 基于SDK的CAN收发代码解析
-## 阻塞发送+中断接收
-### 初始化
-#### PIN初始化(以CAN0为例)
+## 初始化
+### PIN初始化(以CAN0为例)
 首先是关于引脚复用初始化，如CAN0使用了FC4150的PTA27(CAN0_TX),PTA28(CAN0_RX)
 ```C
     /* Port A28: MUX = ALT5, CAN0_RX */
@@ -20,7 +19,7 @@
     PORT_InitPins(&g_tPORT_A, &tInitStruct);
 
 ```
-#### 句柄配置
+### 句柄配置,注意，句柄的回调函数不能空着，不然会有空指针报错
 
 ```C
 FLEXCAN_HandleType  g_tCan0 =
@@ -42,7 +41,7 @@ FLEXCAN_HandleType  g_tCan0 =
 };
 ```
 
-#### 配置初始化
+### 配置初始化
 *1.MessagreBuffer的初始化*
 ```C
     FLEXCAN_MbSettingType   aMbList[11];
@@ -174,7 +173,38 @@ FLEXCAN_Init(pCanHandle, &tInitCfg);
 FLEXCAN_Start(pCanHandle); /* Start CAN */
 ```
 
+## 阻塞发送+中断接收
+### 阻塞发送
+SDK中的发送函数
+```C
+static void BSP_CAN_LL_TransmitData(FLEXCAN_HandleType *pCanHandle)
+{
+    FLEXCAN_TxMsgType tTxMsg = {0};
+    FLEXCAN_ErrorType tRetval;
 
+    uint8_t aData[12] = {(uint8_t)(0x11U << pCanHandle->eInstance), (uint8_t)(0x22U << pCanHandle->eInstance), (uint8_t)(0x33U << pCanHandle->eInstance), (uint8_t)(0x44U << pCanHandle->eInstance),
+                         (uint8_t)(0x55U << pCanHandle->eInstance), (uint8_t)(0x66U << pCanHandle->eInstance), (uint8_t)(0x77U << pCanHandle->eInstance), (uint8_t)(0x88U << pCanHandle->eInstance),
+                         (uint8_t)(0x99U << pCanHandle->eInstance), (uint8_t)(0xaaU << pCanHandle->eInstance), (uint8_t)(0xbbU << pCanHandle->eInstance), (uint8_t)0xCCU
+                        };
+
+    FCFUNC_FcOwnMemcpy(tTxMsg.aData, aData, sizeof(aData), NULL);
+
+    tTxMsg.u32CanId = 0x111U + pCanHandle->eInstance;
+    tTxMsg.u8TxHandle = 0U;
+
+    tTxMsg.bEnFd = FALSE;
+    tTxMsg.bEnBrs = FALSE;
+    tTxMsg.u32DataLen = 8;
+
+    tTxMsg.eDataType = FLEXCAN_FRAME_DATA;
+    tTxMsg.eFrameType = FLEXCAN_ID_STD;
+
+    tRetval = FLEXCAN_TransmitData(pCanHandle, &tTxMsg);
+
+    PROCESS_UNUSED_VAR(tRetval);
+}
+```
+主要调用了`FLEXCAN_ErrorType FLEXCAN_TransmitData(FLEXCAN_HandleType *pCanHandle, const FLEXCAN_TxMsgType *const pTxMsg)`来实现发送
 
 
 
