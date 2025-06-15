@@ -1,4 +1,4 @@
-# 3 LIN
+# 3 LIN（Local Interconnect Network）
 ## 基础概念
 使用CAN总线会使成本增高和总线负载增大，使用LIN成本更低，连接ECU与CAN总线实现交互
 工作流程
@@ -18,6 +18,7 @@ LIN的通信电平规范，显性为0，隐性为1，对于发送节点，总线
 
 ## 通信原理
 主从模式，数据内容为Header+Response，主机根据Schedule发送Header，从机接收或回应Response
+一条 LIN 总线连接 1 个主节点 + 最多 15 个从节点
 ![image](https://github.com/user-attachments/assets/08c1caca-d016-4ce9-bc34-49cd2570c29f)
 ![image](https://github.com/user-attachments/assets/a23a9156-246e-4006-99ab-32707e87a7eb)
 ##帧结构
