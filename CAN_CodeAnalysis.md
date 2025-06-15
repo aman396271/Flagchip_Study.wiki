@@ -175,38 +175,50 @@ FLEXCAN_Start(pCanHandle); /* Start CAN */
 ```
 
 ## 阻塞发送+中断接收
-### 阻塞发送
-SDK中的发送函数
+### Polling
 ```C
-static void BSP_CAN_LL_TransmitData(FLEXCAN_HandleType *pCanHandle)
-{
+    FLEXCAN_PollingProcess(&g_tCan0);//
+    /* Tx Message定义 */
     FLEXCAN_TxMsgType tTxMsg = {0};
     FLEXCAN_ErrorType tRetval;
-
-    uint8_t aData[12] = {(uint8_t)(0x11U << pCanHandle->eInstance), (uint8_t)(0x22U << pCanHandle->eInstance), (uint8_t)(0x33U << pCanHandle->eInstance), (uint8_t)(0x44U << pCanHandle->eInstance),
-                         (uint8_t)(0x55U << pCanHandle->eInstance), (uint8_t)(0x66U << pCanHandle->eInstance), (uint8_t)(0x77U << pCanHandle->eInstance), (uint8_t)(0x88U << pCanHandle->eInstance),
-                         (uint8_t)(0x99U << pCanHandle->eInstance), (uint8_t)(0xaaU << pCanHandle->eInstance), (uint8_t)(0xbbU << pCanHandle->eInstance), (uint8_t)0xCCU
-                        };
-
-    FCFUNC_FcOwnMemcpy(tTxMsg.aData, aData, sizeof(aData), NULL);
-
-    tTxMsg.u32CanId = 0x111U + pCanHandle->eInstance;
-    tTxMsg.u8TxHandle = 0U;
-
-    tTxMsg.bEnFd = FALSE;
-    tTxMsg.bEnBrs = FALSE;
-    tTxMsg.u32DataLen = 8;
-
-    tTxMsg.eDataType = FLEXCAN_FRAME_DATA;
-    tTxMsg.eFrameType = FLEXCAN_ID_STD;
-
-    tRetval = FLEXCAN_TransmitData(pCanHandle, &tTxMsg);
-
-    PROCESS_UNUSED_VAR(tRetval);
-}
+    uint8_t aData[8] = {1,2,3,4,5,6,7,8};//发送内容
+    FCFUNC_FcOwnMemcpy(tTxMsg.aData, aData, sizeof(aData), NULL);//赋值到tTxMsg.aData
+    tTxMsg.u32CanId = 0x111U + pCanHandle->eInstance;//CanID
+    tTxMsg.u8TxHandle = 0U;//
+    tTxMsg.bEnFd = FALSE;//CANFD使能
+    tTxMsg.bEnBrs = FALSE;//CANFD bit switch使能
+    tTxMsg.u32DataLen = 8;//数据长度
+    tTxMsg.eDataType = FLEXCAN_FRAME_DATA;//数据类型
+    tTxMsg.eFrameType = FLEXCAN_ID_STD;//帧类型
+    tRetval = FLEXCAN_TransmitData(pCanHandle, &tTxMsg);//发送
 ```
-主要调用了`FLEXCAN_ErrorType FLEXCAN_TransmitData(FLEXCAN_HandleType *pCanHandle, const FLEXCAN_TxMsgType *const pTxMsg)`来实现发送
+关于`FLEXCAN_PollingProcess`,其有关于发送的操作是函数`FLEXCAN_LL_PollingTx`
+```C
+static void FLEXCAN_LL_PollingTx(FLEXCAN_HandleType *pCanHandle)
+{
+    uint8_t             u8MbIndex;
+    FLEXCAN_Type        *pCan;
+    uint32_t            u32Iflag;
 
+    pCan = (FLEXCAN_Type *)s_aFlexCan_InstanceTable[pCanHandle->eInstance];
+    u32Iflag = FLEXCAN_HWA_GetFlag1(pCan) & (pCanHandle->tStatus.aTxPollingMask[0]);
+    if(u32Iflag)
+    {
+        u8MbIndex = 0U;
+        while ((u32Iflag != 0U))
+        {
+            if ((u32Iflag & 0x01U) == 0x01U)
+            {
+                pCanHandle->tSettings.pTxNotify(pCanHandle, FLEXCAN_LL_GetTxHandleByMbIndex(pCanHandle, u8MbIndex));
+                //FLEXCAN_LL_GetTxHandleByMbIndex启用邮箱
+                FLEXCAN_HWA_SetFlag1(pCan, 1U<<u8MbIndex);//设置TX发送完成标志位，触发硬件操作
+            }
+
+            u8MbIndex++;
+            u32Iflag = u32Iflag >> 1;
+        }
+    }
+```
 
 
 
