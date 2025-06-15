@@ -1,4 +1,4 @@
-# 基于SDK的CAN收发代码解析
+# 2 基于SDK的CAN收发代码解析
 ## 初始化
 ### PIN初始化(以CAN0为例)
 首先是关于引脚复用初始化，如CAN0使用了FC4150的PTA27(CAN0_TX),PTA28(CAN0_RX)
