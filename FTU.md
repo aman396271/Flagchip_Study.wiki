@@ -169,21 +169,21 @@ typedef enum
 ![image](https://github.com/user-attachments/assets/987f1214-f3d3-4646-8fa4-14df2757050b)
 时钟源的que'di确定取决于PCC[MUX]的设定，即PCC_ClkGateSrcType中的内容
 
-目前FTU的时钟源处于关闭状态，为使之能够工作，将时钟源改为PCC_CLKGATE_SRC_PLL0DIV，即150MHz
+目前FTU的时钟源处于关闭状态，为使之能够工作，将时钟源改为PCC_CLKGATE_SRC_SIRCDIV，即12MHz
 ```C
-PCC_CtrlType  FTU_PCC_Config[0] = {EXAMPLE_FTU_PCC, true, PCC_CLKGATE_SRC_OFF, PCC_CLK_DIV_BY1}
+PCC_CtrlType  FTU_PCC_Config[0] = {EXAMPLE_FTU_PCC, true, PCC_CLKGATE_SRC_SIRCDIV, PCC_CLK_DIV_BY1}
 PCC_SetPcc(&FTU_PCC_Config[0]);
 ```
 
 ###FTU代码配置
-预期设置一个500ms的定时器，每500ms实现LED闪烁,1分频，OverFlowValue=75000000-1
+预期设置一个500ms的定时器，每500ms实现LED闪烁,1分频，`OverFlowValue=T*fclk/Prescaler-1`，OverFlowValue=46875-1，T单位为s
 ```C
 void Bsp_Ftu_Init(void)
 {
 	FTU_CommonType    tInitConfig;
 	tInitConfig.eClkSrc = FTU_PCC_CLK;//时钟来源
-	tInitConfig.ePrescaler = FTU_DIV_1;//分频
-        tInitConfig.u32OverflowValue = 75000000 - 1;//溢出数
+	tInitConfig.ePrescaler = FTU_DIV_128;//分频
+        tInitConfig.u32OverflowValue = 46875- 1;//溢出数
 	tInitConfig.u32InterruptMask = FTU_INTR_MASK_OVERFLOW;//溢出中断
 	tInitConfig.pOverflowCallback = Bsp_FTU_OverflowCallback;//回调函数
 	g_tFtuHandle.eInstance = FTU_INSTANCE_0;
@@ -191,7 +191,7 @@ void Bsp_Ftu_Init(void)
 }
 ```
 
-注意，u32OverflowValue 不得超过0xFFFF，`OverFlowValue=T*fclk/Prescaler-1`
+注意，u32OverflowValue 不得超过0xFFFF
 ```C
         if ((uint32_t)pFtuHandle->eInstance >= FTU_INSTANCE_COUNT)
 	{
@@ -203,9 +203,82 @@ void Bsp_Ftu_Init(void)
 	}
 ```
 
+# 实际应用
+## PWM输出
+首先确定具体的输出引脚，如FC4150开发板上的LED0，引脚号为PTC30，其对应的FTU引脚为(FTU5_CH4),即FTU5的Channel4
+在PORT设置中启用复用功能
+```C
+    tInitStruct.u32PortPins = EXAMPLE_LED0_PIN;
+	tInitStruct.uPortPinMux.u32PortPinMode = PORTC_30_FTU5_CH4;
+	tInitStruct.bPullEn = false;
+	tInitStruct.bDrvStrengthEn = true;
+	tInitStruct.u8PassiveFilterEn = false;
+    tPortHandle.eInstance = EXAMPLE_LED0_PORT;
+	PORT_InitPins(&tPortHandle, &tInitStruct);
+```
+在FTU功能中开启其PWM功能
+*首先要使能FTU5的时钟*
+```C
+FTU5_PCC_Config[1] = {FTU5_PCC, true, PCC_CLKGATE_SRC_SIRCDIV, PCC_CLK_DIV_BY1};
+PCC_SetPcc(&FTU5_PCC_Config[0]);
+```
+*初始化FTU5,并初始化PWM*
+```C
+void Bsp_Ftu_Init(void)
+{
+	FTU_CommonType    tInitConfig;
+	FTU_PwmModeType   tPwmModeConfig;
+	FTU_PwmChannelType tPwmChannel = {0};
+	tPwmModeConfig.pPwmChannels = &tPwmChannel;
 
+	tInitConfig.eClkSrc = FTU_PCC_CLK;//时钟来源
+	tInitConfig.ePrescaler = FTU_DIV_8;//分频
+        tInitConfig.u32OverflowValue = FTU5_OFV - 1;//溢出数
+	tInitConfig.u32InterruptMask = FTU_INTR_MASK_OVERFLOW;//溢出中断
+	tInitConfig.pOverflowCallback = Bsp_FTU_OverflowCallback;//回调函数
+	g_tFtuHandle.eInstance = FTU_INSTANCE_5;
+	FTU_CommonInit(&g_tFtuHandle, &tInitConfig);
 
-
+	tPwmModeConfig.eUpdateMode = FTU_PWM_UPDATE_END_PERIOD;
+	tPwmModeConfig.eAlignedMode = FTU_EDGE_ALIGNED_PWM;
+	tPwmModeConfig.u32PwmPeriod = PWM_PERIOD;
+	tPwmModeConfig.u32ChannelCount = 1;
+	tPwmModeConfig.pPwmChannels->u8Channel = FTU_CHANNEL_4;
+	tPwmModeConfig.pPwmChannels->u32PwmDuty = 0;//占空比
+	tPwmModeConfig.pPwmChannels->ePinMode = FTU_PWM_HIGH_TRUE_PULSE;
+	tPwmModeConfig.pPwmChannels->bDeadtimeEnable = false;
+	tPwmModeConfig.pPwmChannels->u32ChannelDeadtime = 0;
+	tPwmModeConfig.pPwmChannels->u32PhaseShift = 0;
+	tPwmModeConfig.pPwmChannels->bLinkMode = false;
+	tPwmModeConfig.pPwmChannels->bLinkChannelComplement = false;
+	FTU_PwmModeInit(&g_tFtuHandle, &tPwmModeConfig);
+}
+```
+实现呼吸灯操作
+```C
+void Bsp_FTU_OverflowCallback(FTU_HandleType *pHandle)
+{
+	if(pHandle->eInstance == FTU_INSTANCE_5)
+	{
+		FTU_PwmDutyUpdateType   tPwmDutyChange;
+		static uint32_t duty = 0;
+		tPwmDutyChange.u8Channel = FTU_CHANNEL_4;
+		tPwmDutyChange.u32PhaseShift = 0;
+		tPwmDutyChange.bUpdate = true;
+		if(duty < PWM_PERIOD-1)
+		{
+			duty += 1;
+		}
+		else
+		{
+			GPIO_Toggle(EXAMPLE_LED2_GPIO, EXAMPLE_LED2_PIN);
+			duty = 0;
+		}
+		tPwmDutyChange.u32Duty = duty;
+		FTU_PwmUpdateDuty(&g_tFtuHandle, &tPwmDutyChange);
+	}
+}
+```
 
 
 
