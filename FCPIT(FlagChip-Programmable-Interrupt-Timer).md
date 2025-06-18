@@ -5,6 +5,7 @@
 ![image](https://github.com/user-attachments/assets/679ca6d8-53c9-4849-9f71-ae165003c3b6)
 
 # 计数器代码分析
+## 单计数器
 FCPIT初始化
 void Bsp_Fcpit_Init(void)
 {
@@ -53,9 +54,70 @@ void Bsp_Fcpit_Init(void)
     tIntStruct.pChannelCallback = Bsp_FCPIT_IRQHandler;     /* set interrupt notification function */
     FCPIT_InitInterrupt(&gFcpitHandle,&tIntStruct);
 ```
+## ChainMode 级联
+![image](https://github.com/user-attachments/assets/171111f4-f904-426d-be03-0e022f5fdd3f)
+第N-1个通道超时，第N个通道向下计数1次
+```C
+#include "Fcpit.h"
 
+FCPIT_HandleType gFcpitHandle;
+static void Bsp_FCPIT_IRQHandler(FCPIT_HandleType *pHandle,uint32_t u32channel);
 
+static void Bsp_FCPIT_IRQHandler(FCPIT_HandleType *pHandle,uint32_t u32channel)
+{
+	PROCESS_UNUSED_VAR(pHandle);
+	if(u32channel == FCPIT_CHANNEL_1)
+	{
+		GPIO_Toggle(GPIO_C, PORT_PIN_30);
+		GPIO_Toggle(GPIO_D, PORT_PIN_4);
+		GPIO_Toggle(GPIO_B, PORT_PIN_28);
+	}
 
+}
+
+void Bsp_Fcpit_Ch0_Init(void)
+{
+    FCPIT_ChannelInitType tInitStruct = {(FCPIT_ChannelType)0};
+    tInitStruct.eMode = FCPIT_32PERIODIC_COUNTER;
+    tInitStruct.eFcpitChannel = FCPIT_CHANNEL_0;
+    tInitStruct.u32TimerValue = (uint32_t)5;
+    FCPIT_ChannelInit(&gFcpitHandle,&tInitStruct);
+
+}
+
+void Bsp_Fcpit_Ch1_Init(void)
+{
+    FCPIT_ChannelInitType tInitStruct = {(FCPIT_ChannelType)0};
+    FCPIT_IntType tIntStruct = {(FCPIT_ChannelType)0};
+
+    tInitStruct.eMode = FCPIT_32PERIODIC_COUNTER;
+    tInitStruct.eFcpitChannel = FCPIT_CHANNEL_1;
+    tInitStruct.bChainModeEn = true;
+    tInitStruct.u32TimerValue = (uint32_t)15000000;
+    FCPIT_ChannelInit(&gFcpitHandle,&tInitStruct);
+
+    tIntStruct.eFcpitChannel = FCPIT_CHANNEL_1;       /* configure fcpit channel 0*/
+    tIntStruct.bChannelIsrEn = true;                  /* enable interrupt function */
+    tIntStruct.pChannelCallback = Bsp_FCPIT_IRQHandler;     /* set interrupt notification function */
+
+    FCPIT_InitInterrupt(&gFcpitHandle,&tIntStruct);
+
+}
+
+void Bsp_Fcpit_Init(void)
+{
+	Bsp_Fcpit_Ch0_Init();
+	Bsp_Fcpit_Ch1_Init();
+}
+
+void Bsp_FcpitStart(void)
+{
+    FCPIT_Start(&gFcpitHandle,FCPIT_CHANNEL_0);
+    FCPIT_Start(&gFcpitHandle,FCPIT_CHANNEL_1);
+}
+```
+
+## 触发
 
 
 
