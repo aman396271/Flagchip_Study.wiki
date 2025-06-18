@@ -1,6 +1,5 @@
 # 定时器溢出中断
-## 代码梳理
-### 系统时钟分配
+## 系统时钟分配
 ![image](https://github.com/user-attachments/assets/38e2f3ad-f530-435c-87c9-df4c67056b26)
 1.SIRC(Slow IRC,慢速内部振荡器)
 ```C
@@ -127,7 +126,7 @@ FIRC（快IRC）：96 MHz / 2 = 48 MHz / 4 = 24 MHz（中间级分频）
 
 NVM（非易失性存储器）时钟源：配置为FIRC（24 MHz）
 ```
-### 外设时钟分配
+## 外设时钟分配
 SDK所提供的PCC时钟初始化代码
 ```C
 
@@ -175,7 +174,7 @@ PCC_CtrlType  FTU_PCC_Config[0] = {EXAMPLE_FTU_PCC, true, PCC_CLKGATE_SRC_SIRCDI
 PCC_SetPcc(&FTU_PCC_Config[0]);
 ```
 
-###FTU代码配置
+## FTU代码配置
 预期设置一个500ms的定时器，每500ms实现LED闪烁,1分频，`OverFlowValue=T*fclk/Prescaler-1`，OverFlowValue=46875-1，T单位为s
 ```C
 void Bsp_Ftu_Init(void)
