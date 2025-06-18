@@ -30,6 +30,14 @@ void Bsp_Fcpit_Init(void)
     FCPIT_InitInterrupt(&gFcpitHandle,&tIntStruct);
 }
 
+开启可调试和低功耗开关
+```C
+    tCommonInitStruct.bDebugEn = true;
+    tCommonInitStruct.bLowPowerModeEn = true;
+
+    FCPIT_CommonInit(&gFcpitHandle,&tCommonInitStruct);
+```
+
 设置FCPIT为32位周期计数模式，设置通道，在SDK Demo中，设置了FCPIT的时钟源位PLL0，分频为DIV1，按照时钟树，FCPIT的外设频率为15000000/(1+1)=75000000,即1s75000000次计数，将u32TimerValue 设置为37500000，则一次计时为37500000/75000000=0.5s
 ```C
     tInitStruct.eMode = FCPIT_32PERIODIC_COUNTER;
