@@ -11,20 +11,31 @@
 FC4150F2M，其PFlash地址范围为0x00000000-0x00200000，其NVR的地址范围为0x01000000-0x01002000，其DFlash地址范围为0x01100000-0x01118000
 
 ## Synchronous 同步读写
+读写地址及Sector、最小写入大小配置
+```C
+#define USER_STORAGE_START_ADDRESS	0x00180000U	//0x00200000-0x00180000=512Kb
+#define FLASH_SECTOR_SIZE			0x2000U		//8Kb
+#define FLASH_WRITE_MIN_SIZE		0x08		//8byte
+```
+
+根据芯片类型自动初始化
+```C
+FLASHDRIVER_Init();
+```
+
 设置读写地址和长度，先进行擦除
 ```C
-#define TEST_BUFF_LEN           160
-uint8_t fls_test_buff_w[TEST_BUFF_LEN];
-    FLASH_DRIVER_ParamType tFlashParam = {.pData = fls_test_buff_w};
-    tFlashParam.u32Address = PFLASH_SIZE - PFLASH_ERASE_SECTOR_SIZE;
-    tFlashParam.u32Length = PFLASH_ERASE_SECTOR_SIZE;
-    FLASHDRIVER_SyncErase(&g_tFlashHandle, &tFlashParam);
+	tFlashParam.u32Address = USER_STORAGE_START_ADDRESS;
+	tFlashParam.u32Length = FLASH_SECTOR_SIZE;
+	async_status = FLASHDRIVER_SyncErase(&g_tFlashHandle, &tFlashParam);
 ```
+*在代码* `FLASH_DRIVER_ParamType tFlashParam = {.pData = fls_test_buff_w}` *其中由于显式初始化的原因，除pData外的结构体成员会被初始化为0，避免野指针出现，若单个赋值，如果有变量忘记赋值，容易出现野指针进入HardFault*
+
 配置写入地址和长度，进行写入
 ```C
-    tFlashParam.u32Address = PFLASH_SIZE - PFLASH_ERASE_SECTOR_SIZE;
-    tFlashParam.u32Length = TEST_BUFF_LEN;
-    FLASHDRIVER_SyncWrite(&g_tFlashHandle, &tFlashParam);
+    tFlashParam.u32Address = USER_STORAGE_START_ADDRESS;
+    tFlashParam.u32Length = FLASH_WRITE_MIN_SIZE*10;
+    async_status = FLASHDRIVER_SyncWrite(&g_tFlashHandle, &tFlashParam);
 ```
 
 
