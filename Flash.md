@@ -50,8 +50,83 @@ void FLASHDRIVER_Init(void)
 ## Interrupt 中断读写
 **注意:在Flash中断部分，函数入口为FC_IRQHandler，此处的FC并不是FlagChip，而是Flash Controller的意思**
 ![image](https://github.com/user-attachments/assets/d130e8da-91e6-4331-9a55-24df1fe8b099)
+其中断逻辑和其他外设的逻辑一致，不过在SDK中并没有Callback
+打开中断，在中断入口中进行中断处理
+```C
+void Interrupt_Init(void)
+{
+	__NVIC_EnableIRQ(Flash_IRQn);
+}
+void FC_IRQHandler(void)
+{
+	Fls_CommonProcessInterrupt(&g_tFlashHandle);
+}
+```
+关于SDK中的中断处理函数`Fls_CommonProcessInterrupt`，其内容如下:
+```C
+Fls_ReturnType Fls_CommonProcessInterrupt(FLASH_HandleType *pFlashHandle)
+{
+    FLASH_ROM_API_ENTRY_T *const s_pFlashDriver_FuncHeader = s_pFlashDriver[pFlashHandle->eInstance];
+    //从ROM中获取API，方便后续处理，FLASH_API_ENTRY(0x0187000)
+    Fls_ReturnType interrupt_ret = FLASH_INTERRUPT_ERR_NOT_OK;
+    //根据目前所处状态是FLS_WRITING/FLS_ERASING进行操作
+    if (pFlashHandle->tStatus.eFlsStatus == FLS_WRITING)
+    {
+        /* check if finished */
+        if (STATUS_SUCCESS == (s_pFlashDriver_FuncHeader)->FLASH_DRV_Program_Clear())//调用API查询是否写完
+        {
+            /*做成功标记，并进行中断写处理*/
+            interrupt_ret = FLASH_INTERRUPT_ERR_OK;
+            if (pFlashHandle->tStatus.u32CurrentAddress < (pFlashHandle->tStatus.u32Address + pFlashHandle->tStatus.u32Length))
+            {
+                pFlashHandle->tStatus.pData += pFlashHandle->tStatus.u32ProgramSize;
+                FLASHDRIVER_INTSingleProgram(pFlashHandle);
+            }
+            else
+            {
+                pFlashHandle->tStatus.eFlsStatus = FLS_IDLE;
+            }
+        }
+        else
+        {
+            interrupt_ret = FLASH_INTERRUPT_ERR_NOT_OK;
+        }
 
+    }
+    else if (pFlashHandle->tStatus.eFlsStatus == FLS_ERASING)
+    {
 
+        if (STATUS_SUCCESS == (s_pFlashDriver_FuncHeader)->FLASH_DRV_EraseSector_Clear())
+        {
+            interrupt_ret = FLASH_INTERRUPT_ERR_OK;
+            if (pFlashHandle->tStatus.u32CurrentAddress < (pFlashHandle->tStatus.u32Address + pFlashHandle->tStatus.u32Length))
+            {
+                FLASHDRIVER_INTSingleErase(pFlashHandle);
+            }
+            else
+            {
+                pFlashHandle->tStatus.eFlsStatus = FLS_IDLE;
+            }
+        }
+        else
+        {
+            interrupt_ret = FLASH_INTERRUPT_ERR_NOT_OK;
+        }
+
+    }
+    else
+    {
+
+    }
+    return interrupt_ret;
+}
+```
+**记得使能中断!!!**
+
+## ECC
+**Flash ECC (Error Correction Code，错误纠正码)**
+Hamming Code 汉明码
+![image](https://github.com/user-attachments/assets/8b41fa3b-0d29-459b-bab0-14aa11a213ea)
 
 
 
