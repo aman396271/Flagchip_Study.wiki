@@ -48,7 +48,7 @@ void FLASHDRIVER_Init(void)
 同步擦除和异步擦除都是调用API`FLASH_DRV_EraseSector`实现擦除功能，不同的是，同步擦除是一次性以阻塞的方式擦除n个Sector，而异步擦除一次只擦除一个扇区，若擦除n个扇区则需要多次调用，如使用状态机，好处是不需要等待，节省资源
 
 ## Interrupt 中断读写
-*注意:在Flash中断部分，函数入口为FC_IRQHandler，此处的FC并不是FlagChip，而是Flash Controller的意思*
+**注意:在Flash中断部分，函数入口为FC_IRQHandler，此处的FC并不是FlagChip，而是Flash Controller的意思**
 ![image](https://github.com/user-attachments/assets/d130e8da-91e6-4331-9a55-24df1fe8b099)
 
 
