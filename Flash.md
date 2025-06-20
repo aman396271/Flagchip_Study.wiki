@@ -18,9 +18,14 @@ FC4150F2M，其PFlash地址范围为0x00000000-0x00200000，其NVR的地址范�
 #define FLASH_WRITE_MIN_SIZE		0x08		//8byte
 ```
 
-根据芯片类型自动初始化
+`FLASHDRIVER_Init();`初始化，开启ROM Clock Gating，为使用Flash要开启ROM的时钟门限，因为RM中`Flash API contains several parts, which are all implemented on ROM. The first part contains all API function entry addresses.The second part contains flash parameters`，Flash操作API，部署在ROM中
 ```C
-FLASHDRIVER_Init();
+void FLASHDRIVER_Init(void)
+{
+    #if SMISC_ROM_CLOCK_GATING_SUPPORT
+    SMISC->SYSCGC |= SMISC_SYSCGC_CGCROM(1);
+    #endif
+}
 ```
 
 设置读写地址和长度，先进行擦除
@@ -38,8 +43,42 @@ FLASHDRIVER_Init();
     async_status = FLASHDRIVER_SyncWrite(&g_tFlashHandle, &tFlashParam);
 ```
 
+## Asynchronous 异步读写
+### 同步与异步擦除对比
+同步擦除和异步擦除都是调用API`FLASH_DRV_EraseSector`实现擦除功能，不同的是，同步擦除是一次性以阻塞的方式擦除n个Sector，而异步擦除一次只擦除一个扇区，若擦除n个扇区则需要多次调用，好处是不需要等待，节省资源
+### 使用异步读写多sector
+借助`static FLASH_StatusType FLASHDRIVER_AsyncEraseCheck(FLASH_DRIVER_ParamType *pFlashParam)`和Fls_Status_t可以获取当前的flash状态
+```C
+typedef enum
+{
+    FLASH_ERROR_OK                  =  0x00U,/**< FLASH_ERROR_OK means no error */
 
+    FLASH_ERROR_INVALID_VERSION,             /**< FLASH_ERROR_INVALID_VERSION means rom code api version is not same */
+    FLASH_ERROR_FAILED,                      /**< FLASH_ERROR_FAILED means operation is failed */
+    FLASH_ERROR_INVALID_PARAM,               /**< FLASH_ERROR_INVALID_PARAM means parameters are invalid */
+    FLASH_ERROR_INVALID_ADDR,                /**< FLASH_ERROR_INVALID_ADDR means address is invalid */
+    FLASH_ERROR_INVALID_SIZE,                /**< FLASH_ERROR_INVALID_SIZE means size is invalid */
+    FLASH_ERROR_INVALID_SEQUENCE,            /**< FLASH_ERROR_INVALID_SEQUENCE means sequence is error */
+    FLASH_ERROR_TIMEOUT                      /**< FLASH_ERROR_TIMEOUT means operation is timeout */
+} FLASH_StatusType;
+```
+```C
+typedef enum fls_Ret
+{
+    FLS_IDLE = 0,         /**< Indicate that a function was successfully processed.*/
+    FLS_ERASING = 1,      /**< Indicate that a function was NOT successfully processed.*/
+    FLS_WRITING = 2,      /**< Indicate that a function was waiting .*/
+    FLS_READING = 3,      /**< Indicate that a function was reading */
+    FLS_ERASE_ERROR = 4,  /**< Indicate that a function was in erasing error */
+    FLS_WRITE_ERROR = 5,  /**< Indicate that a function was in waiting error */
+    FLS_PARA_ERROR = 6,   /**< Indicate that a function contains parameter error */
+} Fls_Status_t;
+```
 
+根据flash的状态，可进行状态机读写
+```C
+
+```
 
 
 
