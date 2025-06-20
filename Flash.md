@@ -127,9 +127,18 @@ Fls_ReturnType Fls_CommonProcessInterrupt(FLASH_HandleType *pFlashHandle)
 **Flash ECC (Error Correction Code，错误纠正码)**
 Hamming Code 汉明码
 ![image](https://github.com/user-attachments/assets/8b41fa3b-0d29-459b-bab0-14aa11a213ea)
-
-
-
+`Flash Controller with ECC protection. The ECC implements a 64 + 8 structure which is able to support single-bit correction and double-bit detection. An ECC error will trigger a bus fault to the system.`
+`Double-bit ECC error detection on PFLASH and DFLASH read access if FEEC[DDBEE]=0.`
+`ECC events of single-bit error and double-bit error on every read data will be reported to ERM. `
+关于ERM(Error Register Module)
+```
+ Support 5 channels for reporting corresponding memory error event source
+ Support reporting the address information on single-bit correction and non-correctable Error Correction Code (ECC)
+events
+ Selectable interrupt request assertion on captured ECC events
+ Support for ECC event capturing for memory sources, with individual reporting fields and interrupt configuration per
+memory channel
+```
 
 
 
