@@ -105,11 +105,174 @@ static void Bsp_Adc0_ConversionCompleteCallback(ADC_HandleType *pHandle, const u
 可实现持续扫描并转换
 
 # Single+DMA传输
+## 时钟初始化
+DMA_MUX时钟配置
+`{PCC_CLK_DMA_MUX, true, PCC_CLKGATE_SRC_OFF, PCC_CLK_DIV_BY1}`
+SMISC时钟配置
+```C
+static void Bsp_SMISC_SetSysCgc(void)
+{
+    SMISC_SysCgcType tSmiscSysCgc = {0};
+    tSmiscSysCgc.bEnableIsm = false;
+    tSmiscSysCgc.bEnableSec = false;
+    tSmiscSysCgc.bEnableIntm = false;
+    tSmiscSysCgc.bEnableEim = false;
+    tSmiscSysCgc.bEnableErm = false;
+    tSmiscSysCgc.bEnableDma = true;
+    tSmiscSysCgc.bEnableMap = false;
+    SMISC_SetClockGate(&tSmiscSysCgc);
+}
+```
 
+## DMA初始化
+```C
+DMA_HandleType g_tDmaHandle;
+DMA_InstanceHandleType g_tDmaInstanceHandle;
 
+DMA_InitType DmaInitCfg = {
+	.eArbitrationAlgorithm = DMA_ARBITRATION_ALGORITHM_FIXED_PRIORITY,
+	.bHaltOnError = false
+};
 
+void Bsp_DMA_Init(void)
+{
+	DMA_Init(&g_tDmaInstanceHandle,&DmaInitCfg);
+	g_tDmaHandle.tSettings.pInstance = &g_tDmaInstanceHandle;
+}
 
+void Bsp_DMA_Start(void)
+{
+    DMA_StartChannel(&g_tDmaHandle);
+}
+```
+在ADC中的初始化
+```C
+void Bsp_ADC_DMA_Init(void)
+{
+	ADC_InitType tAdc0InitCfg;
+	ADC_StatusType Adc0Status;
+	g_tAdc0Handle.eInstance             = ADC_INSTANCE_0;
+	ADC_InitStructure(&tAdc0InitCfg);	//初始化配置
+	tAdc0InitCfg.eSequenceMode = ADC_SEQMODE_SINGLE;//ADC模式
+	tAdc0InitCfg.aSampleTimes[0] = 16;//采样时间
+	tAdc0InitCfg.eAlign = ADC_ALIGN_RIGHT;//对齐格式
+	tAdc0InitCfg.u3AdcFuncClk = PCC_GetPccFunctionClock(PCC_CLK_ADC0);//外设时钟频率
+	tAdc0InitCfg.eClockDivider = ADC_CLOCK_DIV_1;//时钟分频
+	tAdc0InitCfg.pAdcResultBuffer = Adc0Buffer;//Buffer
+	tAdc0InitCfg.bConversionCompleteIntEn = false;//关断转换完成中断
+	tAdc0InitCfg.pConvCompleteCallback = NULL;//转换完成回调函数
+	tAdc0InitCfg.bOverRunIntEn = false;//关闭溢出中断
+	tAdc0InitCfg.bAnalogCmpIntEn = false;//关闭模拟对比中断
 
+	ADC_Init(&g_tAdc0Handle,&tAdc0InitCfg);	//设置初始化
+	ADC_InitChannel(&g_tAdc0Handle, Adc0Channels, ADC0_EN_CHANNELS_NUM);	//通道设置初始化
+
+	ADC_InitDmaChannel(&g_tDmaHandle,&g_tAdc0Handle,&Adc0_DmaCfg);//DMA传输初始化
+
+	Adc0Status = ADC_Enable(&g_tAdc0Handle);	//使能ADC
+}
+```
+
+**大部分的初始化内容被封装在** `void ADC_InitDmaChannel(DMA_HandleType *pDmaHandle, ADC_HandleType *pAdcHandle, const ADC_DmaType *const pAdcDmaCfg)`中，其内容为
+```C
+        ADC_Type *const pAdc = s_apAdcBase[pAdcHandle->eInstance];
+
+        if (pAdcDmaCfg->bDmaEnable == true)
+        {
+            (pAdcHandle->tSettings).pAdcResultBuffer = pAdcDmaCfg->pResultBuffer;
+            (pAdcHandle->tSettings).pConvCompleteCallback = pAdcDmaCfg->pConvCompleteCallback;
+
+            DMA_ChannelCfgType tDmaCfg;
+            pDmaHandle->tSettings.u8Channel = pAdcDmaCfg->u8DmaChannel;
+            if (ADC_HWA_GetSequenceMode(pAdc) == ADC_SEQMODE_DISCONTINUOUS_1)
+            {
+                tDmaCfg.pSrcBuffer = &pAdc->RESULT[ADC_DISCONTINUOUS_1_SC_START_INDEX];
+                tDmaCfg.pDestBuffer = pAdcDmaCfg->pResultBuffer;
+                tDmaCfg.u32BlockSize = 4U;
+                tDmaCfg.u16BlockCount = (pAdcHandle->tSettings).u8ChnCnt;
+                tDmaCfg.eSrcIncMode = DMA_INCREMENT_DATA_SIZE;
+            }
+            else
+            {
+                tDmaCfg.pSrcBuffer = &pAdc->FIFO_DATA;
+                tDmaCfg.pDestBuffer = pAdcDmaCfg->pResultBuffer;
+                tDmaCfg.u32BlockSize = 4U * (pAdcHandle->tSettings).u8ChnCnt;
+                tDmaCfg.u16BlockCount = 1U;
+                tDmaCfg.eSrcIncMode = DMA_INCREMENT_DISABLE;
+            }
+            tDmaCfg.eDestIncMode = DMA_INCREMENT_DATA_SIZE;
+            tDmaCfg.eSrcDataSize = DMA_TRANSFER_SIZE_4B;
+            tDmaCfg.eDestDataSize = DMA_TRANSFER_SIZE_4B;
+            tDmaCfg.u8ChannelPriority = pAdcDmaCfg->u8ChannelPriority;
+            tDmaCfg.bSrcBlockOffsetEn = false;
+            tDmaCfg.bDestBlockOffsetEn = false;
+            tDmaCfg.s32BlockOffset = 0;
+            tDmaCfg.bSrcAddrLoopbackEn = true;
+            tDmaCfg.bDestAddrLoopbackEn = true;
+            tDmaCfg.bAutoStop = false;
+            tDmaCfg.bSrcCircularBufferEn = false;
+            tDmaCfg.u32SrcCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
+            tDmaCfg.bDestCircularBufferEn = false;
+            tDmaCfg.u32DestCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
+            if (pAdcHandle->eInstance == ADC_INSTANCE_0)
+            {
+                tDmaCfg.eTriggerSrc = DMA_REQ_ADC0;
+            }
+            else if (pAdcHandle->eInstance == ADC_INSTANCE_1)
+            {
+                tDmaCfg.eTriggerSrc = DMA_REQ_ADC1;
+            }
+            else
+            {}
+
+            tDmaCfg.bTransferCompleteIntEn = pAdcDmaCfg->bDmaIntEnable;
+            tDmaCfg.bTransferErrorIntEn = false;
+            tDmaCfg.pTransferCompleteNotify = ADCn_DMAHandler;
+            tDmaCfg.pTransferErrorNotify = NULL;
+            tDmaCfg.completedata       = pAdcHandle;
+
+            ADC_HWA_SetDMAEnableFlag(pAdc, true);
+
+            DMA_DeinitChannel(pDmaHandle);
+            DMA_InitChannel(pDmaHandle, &tDmaCfg);
+        }
+        else
+        {
+            ADC_HWA_SetDMAEnableFlag(pAdc, false);
+        }
+```
+其主要逻辑分析
+1、将ADC的ResultBuffer地址映射到DMA配置的地址，将ADC的回调函数地址映射到DMA配置的回调函数地址
+```C
+ (pAdcHandle->tSettings).pAdcResultBuffer = pAdcDmaCfg->pResultBuffer;
+ (pAdcHandle->tSettings).pConvCompleteCallback = pAdcDmaCfg->pConvCompleteCallback;
+```
+2、DMA读取FIFO
+```C
+ tDmaCfg.pSrcBuffer = &pAdc->FIFO_DATA;//源地址是ADC的FIFO数据寄存器
+ tDmaCfg.pDestBuffer = pAdcDmaCfg->pResultBuffer;//目标地址是DMA配置的目标地址
+ tDmaCfg.u32BlockSize = 4U * (pAdcHandle->tSettings).u8ChnCnt;//以字节为单位，一次4个字节，即32bit
+ tDmaCfg.u16BlockCount = 1U;//一次传输
+ tDmaCfg.eSrcIncMode = DMA_INCREMENT_DISABLE;//由于数据来源于FIFO，不做递增
+```
+3、配置项
+```C
+tDmaCfg.eDestIncMode = DMA_INCREMENT_DATA_SIZE;//目标地址递增，在配置多个缓冲buffer时有用，目前仅一个buffer没办法看出作用
+tDmaCfg.eSrcDataSize = DMA_TRANSFER_SIZE_4B;//源数据大小为4b
+tDmaCfg.eDestDataSize = DMA_TRANSFER_SIZE_4B;//目标数据大小为4b
+tDmaCfg.u8ChannelPriority = pAdcDmaCfg->u8ChannelPriority;//优先级
+tDmaCfg.bSrcBlockOffsetEn = false;//源block不偏移，目前使用的是单block
+tDmaCfg.bDestBlockOffsetEn = false;//目标block不偏移，目前使用的是单block
+tDmaCfg.s32BlockOffset = 0;//偏移量为0
+tDmaCfg.bSrcAddrLoopbackEn = true;//源地址回绕打开，传输完成后，地址会回到初始值
+tDmaCfg.bDestAddrLoopbackEn = true;//目标地址回绕打开，传输完成后，地址会回到初始值
+tDmaCfg.bAutoStop = false;//DMA 传输不会在完成一次 block 后自动关闭
+/* 环形缓冲区不启用 */
+tDmaCfg.bSrcCircularBufferEn = false;
+tDmaCfg.u32SrcCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
+tDmaCfg.bDestCircularBufferEn = false;
+tDmaCfg.u32DestCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
+```
 
 
 
