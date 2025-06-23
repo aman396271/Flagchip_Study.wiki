@@ -294,8 +294,8 @@ tDmaCfg.pTransferCompleteNotify = ADCn_DMAHandler;//指定回调函数
 tDmaCfg.pTransferErrorNotify = NULL;
 tDmaCfg.completedata       = pAdcHandle;//实例传输
 ```
-6、使能ADC的DMAEN寄存器
-`ADC_HWA_SetDMAEnableFlag(pAdc, true)`
+6、使能ADC的DMAEN寄存器 
+`ADC_HWA_SetDMAEnableFlag(pAdc, true)` 
 7、DMA通道初始化
 ```C
 DMA_DeinitChannel(pDmaHandle);
