@@ -5,11 +5,39 @@
 `默认ADC是Disenable状态，需要Set ADEN=1 enable ADC，ADRDY标志着ADC是否就绪`
 ` ADDIS=1会disable ADC，并将ADC调整至power down mode，ADEN和ADDIS会在ADC完全disable是硬件清除 `
 ` ADSTART=1和外部触发时间是ADC转换的开启 `
+## 开始转换
+在软件模式下是立即进行的，若是有触发，则在下一个触发沿开启；
+## 停止正在进行的转换
+软件可以通过在 ADC_CONTROL 寄存器中设置 ADSTP = 1 来停止任何正在进行的转换。这将重置 ADC 操作，使 ADC 处于空闲状态，准备进行新的操作。
+当软件设置 ADSTP 位时，任何正在进行的转换都会中止。扫描序列也会中止并重置（这意味着重新启动 ADC 将启动一个新的序列）。此过程完成后，ADC 将返回到就绪状态，并且 ADSTP 和 ADSTART 位均由硬件清零。软件必须等到 ADSTP = 0（对于 FC4150F512，则需要另外 3 个 ADC 功能时钟周期）才能开始新的转换。
+## 触发检测
+`The trigger selection is effective once the software has set bit ADSTART=1.Any hardware triggers which occur while a conversion is ongoing are ignored.If bit ADSTART=0, any hardware triggers which occur are ignored`触发设置在ADSTART=1时奏效；若在转换过程中发生触发事件会被忽略；ADSTART=0时，触发事件会被忽略
+## Discontious模式
+![image](https://github.com/user-attachments/assets/e1f475bc-dc7c-4025-a117-aad08055e890)
+![image](https://github.com/user-attachments/assets/39904475-4a8d-4d5c-ba69-d833e5c35197)
 
+## Bit数
+支持8、10、12bit ADC转换，位数越低，转化越快
+![image](https://github.com/user-attachments/assets/c7b5e794-006d-4ff4-9ac6-6d640694b94d)
+## AVG平均数
+支持AVG(ADC Average Function)，在AVG_EN=1使能AVG后，每4-32次(在AVG_LEN设置)做一次平均，结果输出到FIFO or ADC_RESULT
+![image](https://github.com/user-attachments/assets/197e67e9-dac3-43cc-8ec2-e753cf1359cf)
+## 数据对齐
+数据对齐，如下图所示
+![image](https://github.com/user-attachments/assets/f3ac7f98-f4f1-4e2a-9d87-e558bbc95f2d)
+## Overflow溢出
+![image](https://github.com/user-attachments/assets/b2d50c44-20f1-48d2-aa4f-84c3c2f9365d)
+溢出后需软件写1`The OVR flag is cleared by software by writing 1 to it.`
+在`ADC_CFG1的OVRMOD`可以设置溢出后要保存的数据是旧数据还是新数据
 
+## DMA
+![image](https://github.com/user-attachments/assets/33a7b466-6410-4736-a7b3-de6147368570)
 
+## 中断源
+![image](https://github.com/user-attachments/assets/d0529e4e-75f5-4ad8-bbde-cdb4a2f4f1e7)
 
-
+## 低功耗特性
+![image](https://github.com/user-attachments/assets/40f5bfea-d336-4423-94cf-611fbd3f94a0)
 
 
 
