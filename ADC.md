@@ -39,7 +39,7 @@
 ## 低功耗特性
 ![image](https://github.com/user-attachments/assets/40f5bfea-d336-4423-94cf-611fbd3f94a0)
 
-# 代码
+# Single 单次扫描
 ## 初始化
 ### 时钟初始化
 ![image](https://github.com/user-attachments/assets/499a9e14-87c1-4f7b-8556-0e450fa95619)
@@ -57,9 +57,60 @@ SDK中的时钟配置为`{PCC_CLK_ADC0, true, PCC_CLKGATE_SRC_FOSCDIV, PCC_CLK_D
     PORT_InitPins(&g_tPortEHandle, &tInitStruct);
 ```
 其次是ADC配置的初始化
+句柄定义
 ```C
-
+ADC_HandleType g_tAdc0Handle =
+{
+	.eInstance = 	ADC_INSTANCE_0,
+};
 ```
+通道定义
+```C
+ADC_ChannelCfgType Adc0Channels[ADC0_EN_CHANNELS_NUM] =
+{
+		{.eChannel = ADC_CHANNEL_14,
+		 .eSampleTimeOption = ADC_SAMPLE_TIME_OPTION_0},
+};
+```
+初始化
+```C
+void Bsp_ADC_Init(void)
+{
+	ADC_InitType tAdc0InitCfg;
+	ADC_StatusType Adc0Status;
+	g_tAdc0Handle.eInstance             = ADC_INSTANCE_0;
+	ADC_InitStructure(&tAdc0InitCfg);	//初始化配置
+	tAdc0InitCfg.eSequenceMode = ADC_SEQMODE_SINGLE;//ADC模式
+	tAdc0InitCfg.aSampleTimes[0] = 16;//采样时间
+	tAdc0InitCfg.eAlign = ADC_ALIGN_RIGHT;//对齐格式
+	tAdc0InitCfg.u3AdcFuncClk = PCC_GetPccFunctionClock(PCC_CLK_ADC0);//外设时钟频率
+	tAdc0InitCfg.eClockDivider = ADC_CLOCK_DIV_1;//时钟分频
+	tAdc0InitCfg.pAdcResultBuffer = Adc0Buffer;//Buffer
+	tAdc0InitCfg.bConversionCompleteIntEn = true;//开启转换完成中断
+	tAdc0InitCfg.pConvCompleteCallback = Bsp_Adc0_ConversionCompleteCallback;//转换完成回调函数
+	tAdc0InitCfg.bOverRunIntEn = false;//关闭溢出中断
+	tAdc0InitCfg.bAnalogCmpIntEn = false;//关闭模拟对比中断
+	ADC_Init(&g_tAdc0Handle,&tAdc0InitCfg);	//设置初始化
+	ADC_InitChannel(&g_tAdc0Handle, Adc0Channels, ADC0_EN_CHANNELS_NUM);	//通道设置初始化
+	Adc0Status = ADC_Enable(&g_tAdc0Handle);	//使能ADC
+}
+```
+回调函数
+```C
+static void Bsp_Adc0_ConversionCompleteCallback(ADC_HandleType *pHandle, const uint32_t *const pResult)
+{
+	ADC_Start(&g_tAdc0Handle);
+}
+```
+可实现持续扫描并转换
+
+# Single+DMA传输
+
+
+
+
+
+
 
 
 
