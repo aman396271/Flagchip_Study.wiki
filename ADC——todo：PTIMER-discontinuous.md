@@ -301,7 +301,10 @@ tDmaCfg.completedata       = pAdcHandle;//实例传输
 DMA_DeinitChannel(pDmaHandle);
 DMA_InitChannel(pDmaHandle, &tDmaCfg);
 ```
-
+# Continuous+DMA传输
+时钟配置不变
+初始化配置中
+`tAdc0InitCfg.eSequenceMode   = ADC_SEQMODE_CONTINUOUS`
 
 
 
