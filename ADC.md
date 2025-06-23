@@ -273,6 +273,34 @@ tDmaCfg.u32SrcCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
 tDmaCfg.bDestCircularBufferEn = false;
 tDmaCfg.u32DestCircBufferSize = DMA_CIRCULAR_BUFFER_SIZE_1B;
 ```
+4、DMA触发源
+```C
+if (pAdcHandle->eInstance == ADC_INSTANCE_0)
+{
+   tDmaCfg.eTriggerSrc = DMA_REQ_ADC0;
+}
+ else if (pAdcHandle->eInstance == ADC_INSTANCE_1)
+{
+   tDmaCfg.eTriggerSrc = DMA_REQ_ADC1;
+}
+ else
+{}
+```
+5、中断配置
+```C
+tDmaCfg.bTransferCompleteIntEn = pAdcDmaCfg->bDmaIntEnable;//开启传输完成中断
+tDmaCfg.bTransferErrorIntEn = false;//关闭错误中断
+tDmaCfg.pTransferCompleteNotify = ADCn_DMAHandler;//指定回调函数
+tDmaCfg.pTransferErrorNotify = NULL;
+tDmaCfg.completedata       = pAdcHandle;//实例传输
+```
+6、使能ADC的DMAEN寄存器
+`ADC_HWA_SetDMAEnableFlag(pAdc, true)`
+7、DMA通道初始化
+```C
+DMA_DeinitChannel(pDmaHandle);
+DMA_InitChannel(pDmaHandle, &tDmaCfg);
+```
 
 
 
