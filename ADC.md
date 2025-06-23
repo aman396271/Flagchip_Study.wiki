@@ -23,7 +23,7 @@
 支持AVG(ADC Average Function)，在AVG_EN=1使能AVG后，每4-32次(在AVG_LEN设置)做一次平均，结果输出到FIFO or ADC_RESULT
 ![image](https://github.com/user-attachments/assets/197e67e9-dac3-43cc-8ec2-e753cf1359cf)
 ## 数据对齐
-数据对齐，如下图所示
+数据对齐，0:right-align,1:left-align,如下图所示
 ![image](https://github.com/user-attachments/assets/f3ac7f98-f4f1-4e2a-9d87-e558bbc95f2d)
 ## Overflow溢出
 ![image](https://github.com/user-attachments/assets/b2d50c44-20f1-48d2-aa4f-84c3c2f9365d)
