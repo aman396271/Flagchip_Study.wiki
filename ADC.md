@@ -39,8 +39,27 @@
 ## 低功耗特性
 ![image](https://github.com/user-attachments/assets/40f5bfea-d336-4423-94cf-611fbd3f94a0)
 
+# 代码
+## 初始化
+### 时钟初始化
+![image](https://github.com/user-attachments/assets/499a9e14-87c1-4f7b-8556-0e450fa95619)
+SDK中的时钟配置为`{PCC_CLK_ADC0, true, PCC_CLKGATE_SRC_FOSCDIV, PCC_CLK_DIV_BY1}`，时钟源为FOSC_DIVM
+![image](https://github.com/user-attachments/assets/f8207b3b-ed27-4a5b-8b57-d2f9e6b9fd1b)
+根据时钟树，FOSC在外部晶振为24MHz(Demo板的外部晶振为24MHz)时，SDK设置`tFoscCfg.eDivM = SCG_ASYNCCLOCKDIV_BY4`，则ADC的外设时钟为24/4=6MHz
 
+### 配置初始化
+以Demo板引出PIN脚P37，即PTB20为例，其对应ADC为ADC0_SE14
+首先是引脚的复用
+```C
+    g_tPortEHandle.eInstance			= PORT_B;
+    tInitStruct.u32PortPins			= PORT_PIN_20;
+    tInitStruct.uPortPinMux.u32PortPinMode	= PORTB_20_ADC0_SE14;
+    PORT_InitPins(&g_tPortEHandle, &tInitStruct);
+```
+其次是ADC配置的初始化
+```C
 
+```
 
 
 
