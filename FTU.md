@@ -280,6 +280,9 @@ void Bsp_FTU_OverflowCallback(FTU_HandleType *pHandle)
 ```
 
 
+# 定时器通道产生触发源
+由FTU特性中描述`FTU channels can be selected to generate a trigger pulse`，`The FTU can generate multi triggers to trigger other peripherals on SoC. The width of these triggers is one FTU input clock`
+
 
 
 
