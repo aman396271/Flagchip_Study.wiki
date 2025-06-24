@@ -307,12 +307,56 @@ DMA_InitChannel(pDmaHandle, &tDmaCfg);
 `tAdc0InitCfg.eSequenceMode   = ADC_SEQMODE_CONTINUOUS`
 
 # Discontinuous
+## 概要
 非连续ADC采样在配合PTIMER(Programmable Timer)使用时，采用其Back-to-Back特性，在PTIMER的寄存器描述中(PTIMER_CTRL_CHn (Channel n Control Register))
 ![image](https://github.com/user-attachments/assets/ccefaadc-ea32-4333-a8f9-414b6db7f454)
 由RM中对于`Discontinuous Mode 1`的描述：`In this mode, hardware trigger events with pre-triggers are required to start each conversion defined in the sequence. And conversion will stop when ADSTP is set.The ADC can work with the PTIMER pre-trigger back-to-back (BTB) operation enabled. With the PTIMER BTB operation, the ADC can sample the specified channel with a configurable delay time. For example, the ADC will select the channel specified in ADC_SCn.CHS, where n is determined by PTIMER pre-trigger. SEQ_LEN is invalid for this mode. In this mode, the ADC conversion results are stored in the ADC_RESULTn register instead of the FIFO.`
 结合PTIMER中对于BTB的描述:`Optional Back-to-Back (BTB) Mode operation, which enables the ADC conversions complete to trigger the next PTIMER channel`
 
 `Discontinuous Mode 1`要求每一次转换必须有一个外部触发，而`PTIMER`的`BTB`其设定是`pre-trigger`之间由 前一次采样完成事件触发下一次`PTIMER`预触发信号，使用两者结合便能生成自动转换的链式ADC采样转换
+## 时钟
+![image](https://github.com/user-attachments/assets/23086dd3-894a-4200-8677-235c033e80a1)
+时钟来自于CoreClock，一般为150MHz，Freq = Core_Freq / (PTIMER_ClockPreDividerType * PTIMER_ClockPreDivMultiplyFactorType)
+在SDK中，其配置为
+```C
+tPtimer0InitCfg.eClkPreDiv = PTIMER_PRE_DIVIDE_BY_128;
+tPtimer0InitCfg.eClkPreMultFactor = PTIMER_PRE_DIVIDER_MULTIPLY_BY_10;
+PTIMER_SetPeriod(&g_tPtimerHandle, 585U);
+```
+则Freq=150000000/(128*10)=117187.5Hz,Period=1/117187.5，T=585*(1/117187.5)=0.004992≈5ms
+
+## 通道配置
+SDK示例中，Channel0作为ADC采样的入口，没有配置成BTB模式，且设置了延时，而Channel1-3均设置成BTB模式，可以链式触发
+第一个Channel配置成有延迟，在计数达到117后才产生触发信号，其预触发功能开启，且触发产生输出信号，作为不需要前端ADC完成信号来触发的应用，不开启BTB，在技术完成后会输出一个触发信号；后面三个Channel，被配置成无延迟、触发功能开启、不产生触发输出信号、开启BTB应用，在前一个完成后，链式开启下一个
+```C
+static const PTIMER_ChannelCfgType s_aPtimer0ChannelCfg[PTIMER0_CHN_NUM_EN] =
+{
+    {
+        .u16DelayCnt                 = 117U,  /* Only the first channel is triggered by delay */
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = true,
+        .bPreTriggerBackToBackEnable = false,
+    },
+    {
+        .u16DelayCnt                 = 0U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = false,
+        .bPreTriggerBackToBackEnable = true,
+    },
+    {
+        .u16DelayCnt                 = 0U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = false,
+        .bPreTriggerBackToBackEnable = true,
+    },
+    {
+        .u16DelayCnt                 = 0U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = false,
+        .bPreTriggerBackToBackEnable = true,
+    }
+}
+```
 
 
 
