@@ -311,6 +311,7 @@ DMA_InitChannel(pDmaHandle, &tDmaCfg);
 ![image](https://github.com/user-attachments/assets/ccefaadc-ea32-4333-a8f9-414b6db7f454)
 由RM中对于`Discontinuous Mode 1`的描述：`In this mode, hardware trigger events with pre-triggers are required to start each conversion defined in the sequence. And conversion will stop when ADSTP is set.The ADC can work with the PTIMER pre-trigger back-to-back (BTB) operation enabled. With the PTIMER BTB operation, the ADC can sample the specified channel with a configurable delay time. For example, the ADC will select the channel specified in ADC_SCn.CHS, where n is determined by PTIMER pre-trigger. SEQ_LEN is invalid for this mode. In this mode, the ADC conversion results are stored in the ADC_RESULTn register instead of the FIFO.`
 结合PTIMER中对于BTB的描述:`Optional Back-to-Back (BTB) Mode operation, which enables the ADC conversions complete to trigger the next PTIMER channel`
+
 ** `Discontinuous Mode 1`要求每一次转换必须有一个外部触发，而`PTIMER`的`BTB`其设定是`pre-trigger`之间由 前一次采样完成事件触发下一次`PTIMER`预触发信号，使用两者结合便能生成自动转换的链式ADC采样转换 **
 
 
