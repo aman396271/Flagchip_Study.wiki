@@ -306,7 +306,7 @@ DMA_InitChannel(pDmaHandle, &tDmaCfg);
 初始化配置中
 `tAdc0InitCfg.eSequenceMode   = ADC_SEQMODE_CONTINUOUS`
 
-# Discontinuous
+# BTB Discontinuous
 ## 概要
 非连续ADC采样在配合PTIMER(Programmable Timer)使用时，采用其Back-to-Back特性，在PTIMER的寄存器描述中(PTIMER_CTRL_CHn (Channel n Control Register))
 ![image](https://github.com/user-attachments/assets/ccefaadc-ea32-4333-a8f9-414b6db7f454)
@@ -357,10 +357,136 @@ static const PTIMER_ChannelCfgType s_aPtimer0ChannelCfg[PTIMER0_CHN_NUM_EN] =
     }
 }
 ```
+## PTIMER初始化全过程，后续在ADC初始化时调用PTIMER Init函数
+```C
+PTIMER_HandleType   g_tPtimerHandle;
+
+static const PTIMER_ChannelCfgType sc_PtimerChannelCfg[ADC0_EN_CHANNELS_NUM]={
+	{
+		.bPreTriggerEnable 			= true,
+		.bPreTriggerOutputEnable 	= true,
+		.bPreTriggerBackToBackEnable= false,
+		.u16DelayCnt				= 100U,
+	},
+
+	{
+		.bPreTriggerEnable 			= true,
+		.bPreTriggerOutputEnable 	= false,
+		.bPreTriggerBackToBackEnable= true,
+		.u16DelayCnt				= 0U,
+	},
+
+	{
+		.bPreTriggerEnable 			= true,
+		.bPreTriggerOutputEnable 	= false,
+		.bPreTriggerBackToBackEnable= true,
+		.u16DelayCnt				= 0U,
+	},
+
+};
+
+void Bsp_PTIMER_Init(void)
+{
+	PTIMER_InitType tPtimer0InitCfg;
+
+	g_tPtimerHandle.eInstance = PTIMER_INSTANCE_0;
+	PTIMER_InitStructure(&tPtimer0InitCfg);
+    tPtimer0InitCfg.eClkPreDiv = PTIMER_PRE_DIVIDE_BY_128;
+    tPtimer0InitCfg.eClkPreMultFactor = PTIMER_PRE_DIVIDER_MULTIPLY_BY_10;
+    PTIMER_Init(&g_tPtimerHandle, &tPtimer0InitCfg);
+    PTIMER_Enable(&g_tPtimerHandle);
+    PTIMER_SetPeriod(&g_tPtimerHandle, 585U);
+    PTIMER_InitChannel(&g_tPtimerHandle, sc_PtimerChannelCfg, ADC0_EN_CHANNELS_NUM);
+    PTIMER_LoadValue(&g_tPtimerHandle);
+}
+```
+## BTB ADC初始化
+```C
+void Bsp_ADC_BTB_Init(void)
+{
+	ADC_InitType tAdc0InitCfg;
+	ADC_StatusType Adc0Status;
+	g_tAdc0Handle.eInstance             = ADC_INSTANCE_0;
+	ADC_InitStructure(&tAdc0InitCfg);	//初始化配置
+	tAdc0InitCfg.eAlign = ADC_ALIGN_RIGHT;//对齐格式
+	tAdc0InitCfg.u3AdcFuncClk = PCC_GetPccFunctionClock(PCC_CLK_ADC0);//外设时钟频率
+	tAdc0InitCfg.eClockDivider = ADC_CLOCK_DIV_1;//时钟分频
+
+	tAdc0InitCfg.eSequenceMode = ADC_SEQMODE_DISCONTINUOUS_1;//不连续模式1
+	tAdc0InitCfg.eTriggerMode = ADC_TRIGMODE_RISING_EDGE;
+	tAdc0InitCfg.aSampleTimes[0] = 4;//采样时间
+	tAdc0InitCfg.aSampleTimes[1] = 16;//采样时间
+	tAdc0InitCfg.pAdcResultBuffer = Adc0Buffer;//Buffer
+
+	tAdc0InitCfg.bConversionCompleteIntEn = true;//开启转换完成中断
+	tAdc0InitCfg.pConvCompleteCallback = Bsp_Adc0_BTB_CC_Callback;//转换完成回调函数
+	tAdc0InitCfg.bOverRunIntEn = false;//关闭溢出中断
+	tAdc0InitCfg.bAnalogCmpIntEn = false;//关闭模拟对比中断
+
+	ADC_Init(&g_tAdc0Handle,&tAdc0InitCfg);	//设置初始化
+	ADC_InitChannel(&g_tAdc0Handle, Adc0Channels, ADC0_EN_CHANNELS_NUM);	//通道设置初始化
+	Adc0Status = ADC_Enable(&g_tAdc0Handle);	//使能ADC
+	Bsp_PTIMER_Init();//初始化PTIMER
+}
+```
+ADC开启时，调用`PTIMER_GenerateSWTrigger`产生开启信号
+```C
+void Bsp_ADC_Start(void)
+{
+	ADC_Start(&g_tAdc0Handle);
+	PTIMER_GenerateSWTrigger(&g_tPtimerHandle);
+}
+```
+在回调函数（或轮询中）调用`PTIMER_GenerateSWTrigger`产生开启信号
+```C
+static void Bsp_Adc0_BTB_CC_Callback(struct _ADC_HandleType *pHandle, const uint32_t *const pBuff)
+{
+	PTIMER_GenerateSWTrigger(&g_tPtimerHandle);
+}
+```
+## DMA+BTB
+开启DMA中断及DMA回调
+
+# Discontinuous
+对比BTB，改变PTIMER CHHANNEL配置为
+```C
+static const PTIMER_ChannelCfgType s_aPtimer0ChannelCfg[PTIMER0_CHN_NUM_EN] =
+{
+    {
+        .u16DelayCnt                  = 7500U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = true,
+        .bPreTriggerBackToBackEnable = false,
+    },
+    {
+        .u16DelayCnt                  = 15000U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = true,
+        .bPreTriggerBackToBackEnable = false,
+    },
+    {
+        .u16DelayCnt                  = 22500U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = true,
+        .bPreTriggerBackToBackEnable = false,
+    },
+    {
+        .u16DelayCnt                  = 30000U,
+        .bPreTriggerEnable           = true,
+        .bPreTriggerOutputEnable     = true,
+        .bPreTriggerBackToBackEnable = false,
+    }
+};
+```
+不再是自动触发的链式结构，而是根据DelayCnt触发
 
 
 
 
 
 
-#1
+
+
+
+
+#End
