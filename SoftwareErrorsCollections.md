@@ -1,0 +1,12 @@
+# syscall报错
+如
+```C
+undefined reference to `_sbrk'
+undefined reference to `_close'
+undefined reference to `_lseek'
+undefined reference to `_read'
+undefined reference to `_fstat'
+undefined reference to `_isatty'
+```
+![image](https://github.com/user-attachments/assets/82c8dccb-47b6-4b0c-81bc-b4a601a5a2b0)
+勾选不使用syscall
