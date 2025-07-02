@@ -10,3 +10,23 @@ undefined reference to `_isatty'
 ```
 ![image](https://github.com/user-attachments/assets/82c8dccb-47b6-4b0c-81bc-b4a601a5a2b0)
 勾选不使用syscall
+
+# 进入DefaulrISR的原因
+
+## FTUn_IRQHandler参数错误
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# End
