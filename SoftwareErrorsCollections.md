@@ -13,9 +13,8 @@ undefined reference to `_isatty'
 
 # 进入DefaulrISR的原因
 
-## FTUn_IRQHandler参数错误
-
-
+1、FTUn_IRQHandler参数错误
+2、数组溢出，如需初始化10个外设时钟，而数组大小只有9
 
 
 
