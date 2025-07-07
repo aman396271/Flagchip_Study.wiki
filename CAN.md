@@ -1,3 +1,61 @@
+# 1、概览
+![image](https://github.com/user-attachments/assets/7b6804f9-d105-4d95-bd39-e0c2bfca09b7)
+## 初始化步骤
+![image](https://github.com/user-attachments/assets/e9d935df-e9ad-4380-8f00-8366f4ee7018)
+## 发送步骤
+![image](https://github.com/user-attachments/assets/4b3a2bff-4377-4716-8f48-1501aa6d2cec)
+## 仲裁过程
+### 触发仲裁
+![image](https://github.com/user-attachments/assets/c41a79c2-9201-419e-b178-240ed46730b3)
+### 仲裁标准
+1.低编号者优先(CTRL1[LBUF])
+![image](https://github.com/user-attachments/assets/fd990995-0fa1-44f9-b4fa-6b5df23f44ea)
+优先级失能时仲裁值组成
+![image](https://github.com/user-attachments/assets/fced9741-858d-4e13-9619-00a5cbc55b1b)
+
+2.高优先级者优先(MCR[LPRIOEN])
+![image](https://github.com/user-attachments/assets/c3fc914c-d140-408f-a1c3-160f23a045e1)
+优先级使能时仲裁值组成
+![image](https://github.com/user-attachments/assets/882c6a18-9663-492b-a032-a3bfd86fde98)
+PRIO值越小，优先级越高
+![image](https://github.com/user-attachments/assets/ec6e6f2f-689d-4405-ad24-269c3aa081c4)
+
+### 仲裁完成
+![image](https://github.com/user-attachments/assets/0472274a-3dd9-42cb-83ce-4d06e7eb211e)
+
+## 接收步骤
+详见RM
+要注意的点：要通过读取IFLAG来查看接收情况，而不是邮箱的CODE字段，也不要在读取后强制写邮箱的C/S字段
+![image](https://github.com/user-attachments/assets/79b82a70-4af9-49fa-bac1-be45efcf1053)
+当邮箱接收到一个帧后，会置位IFLAG1[BIT5]，而不会产生DMA请求
+
+## 掩码
+```
+当CAN控制器接收到一个报文时，它会执行以下步骤来决定是否接收该报文：
+逐位比较: 接收到的报文ID的每一位都会与配置的滤波器ID的相应位进行比较。
+掩码作用: 只有当掩码位为“1”时，比较结果才会被考虑。如果掩码位为“0”，则无论报文ID的该位是什么，都视为匹配。
+匹配判断: 如果所有掩码位为“1”的ID位都与滤波器匹配，则该报文被视为通过滤波器，并被接收到CAN控制器的接收缓冲区中进行进一步处理。否则，报文被丢弃。
+```
+
+# Todo:55.6.7
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 # 2 基于SDK的CAN收发代码解析
 ## 初始化
 ### PIN初始化(以CAN0为例)
