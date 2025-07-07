@@ -97,8 +97,113 @@ void FCIIC_Write(FCIIC_MasterHandleType *pFciicMasterHandle,uint8_t u8OriDevAddr
 	FCIIC_MasterTransferBlocking(pFciicMasterHandle,transfer);
 }
 ```
+# 驱动AS5600读取角度
+## IO口初始化
+```C
+	/* PE0  IIC SDA */
+	g_tPortHandle.eInstance = PORT_E;
+	tInitStruct.u32PortPins = PORT_PIN_0;
+	tInitStruct.uPortPinMux.u32PortPinMode = PORTE_0_FCIIC1_SDA;
+	tInitStruct.bPullEn = false;
+	tInitStruct.ePortGpioLevel = PORT_GPIO_HIGH;
+	PORT_InitPins(&g_tPortHandle, &tInitStruct);
 
+	/* PD19 IIC SCL */
+	g_tPortHandle.eInstance = PORT_D;
+	tInitStruct.u32PortPins = PORT_PIN_19;
+	tInitStruct.uPortPinMux.u32PortPinMode = PORTD_19_FCIIC1_SCL;
+	tInitStruct.bPullEn = false;
+	tInitStruct.ePortGpioLevel = PORT_GPIO_HIGH;
+	PORT_InitPins(&g_tPortHandle, &tInitStruct);
+```
+## IIC.c
+```C
+#include "IIC.h"
 
+static void FCIIC_CallBack(FCIIC_MasterHandleType *pFciicMasterHandle, FCIIC_StatusType Status);
+static void FCIIC_Error_CallBack(FCIIC_MasterHandleType *pFciicMasterHandle, FCIIC_StatusType Status);
+
+FCIIC_MasterHandleType g_tFciicMasterHandle;
+
+void Bsp_IIC_Init(void)
+{
+	FCIIC_MasterConfigType masterConfig;
+    FCIIC_MasterGetDefaultConfig(&masterConfig);
+    FCIIC_MasterInitHandle(&g_tFciicMasterHandle,FCIIC_INSTANCE_1);
+    g_tFciicMasterHandle.tSettings.pCallback=FCIIC_CallBack;
+    g_tFciicMasterHandle.tSettings.pErrorCallback=FCIIC_Error_CallBack;
+    FCIIC_MasterInit(&g_tFciicMasterHandle, &masterConfig, PCC_GetPccFunctionClock(PCC_CLK_FCIIC1));
+}
+
+void FCIIC_Write(FCIIC_MasterHandleType *pFciicMasterHandle,uint8_t u8OriDevAddr,
+					uint32_t subAddr, uint8_t subAddrLen, uint8_t *pData, uint16_t u16DataLen)
+{
+	FCIIC_MasterTransferType transfer;
+
+	transfer.u8SlaveAddress = u8OriDevAddr;
+	transfer.eDirection		= FCIIC_WRITE;
+	transfer.subaddressSize	= subAddr;
+	transfer.subaddressSize	= subAddrLen;
+	transfer.pData			= pData;
+	transfer.u16DataSize	= u16DataLen;
+	FCIIC_MasterTransferBlocking(pFciicMasterHandle,&transfer);
+}
+
+void FCIIC_WriteAndRead(FCIIC_MasterHandleType *pFciicMasterHandle, uint8_t u8OriDevAddr,
+							uint32_t subAddr, uint8_t subAddrLen, uint8_t *pRxData, uint16_t u16RxDataLen)
+{
+	FCIIC_MasterTransferType transfer;
+
+	transfer.u8SlaveAddress = u8OriDevAddr;
+	transfer.eDirection = FCIIC_READ;
+	transfer.subaddress = subAddr;
+	transfer.subaddressSize = subAddrLen;
+	transfer.pData = pRxData;
+	transfer.u16DataSize = u16RxDataLen;
+	FCIIC_MasterTransferBlocking(pFciicMasterHandle, &transfer);
+}
+
+static void FCIIC_CallBack(FCIIC_MasterHandleType *pFciicMasterHandle, FCIIC_StatusType Status)
+{
+    (void)pFciicMasterHandle;
+    (void)Status;
+}
+
+static void FCIIC_Error_CallBack(FCIIC_MasterHandleType *pFciicMasterHandle, FCIIC_StatusType Status)
+{
+    (void)pFciicMasterHandle;
+    (void)Status;
+}
+```
+## IIC_AS5600.c
+```C
+#include "IIC_AS5600.h"
+#include "IIC.h"
+
+#define AS5600_ADDR        0x36
+#define AS5600_RAW_ANGLE_H 0x0C
+#define AS5600_RAW_ANGLE_L 0x0D
+
+extern FCIIC_MasterHandleType g_tFciicMasterHandle;
+
+/*
+ * The 7-bit slave address of the AS5600 is 0x36 (0110110 in binary).
+ * */
+uint16_t AS5600_ReadAngle(void)
+{
+    uint8_t buffer[2] = {0};
+
+    FCIIC_WriteAndRead(&g_tFciicMasterHandle,
+                       AS5600_ADDR,
+                       AS5600_RAW_ANGLE_H,
+                       1,
+                       buffer,
+                       2);
+
+    uint16_t angle = ((buffer[0] << 8) | buffer[1]) & 0x0FFF;
+    return angle;
+}
+```
 
 
 
