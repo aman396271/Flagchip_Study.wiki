@@ -10,3 +10,25 @@ KMI83是有源式霍尔轮速传感器，还有一种是主动式霍尔轮速传
 
 ## 代码
 基于FC4150 FTU IC的信号采集与分析
+
+
+# TLE4942
+## 时序图
+<img width="1187" height="720" alt="image" src="https://github.com/user-attachments/assets/346dcb5f-0dc8-49b2-a3bf-7e895c4db45c" />
+实测每隔700ms左右会产生一次静止脉冲(Stand Still Pulse)
+<img width="1483" height="929" alt="image" src="https://github.com/user-attachments/assets/0b5da690-a82f-4c14-ab0d-4beaa1e570db" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+# End
