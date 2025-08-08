@@ -120,7 +120,9 @@ void Bsp_FTU_OverflowCallback(FTU_HandleType *pHandle)
 FTU的Internal Clock是Core Clock
 
 # Input Capture
-
+## 毛刺滤波
+<img width="694" height="85" alt="企业微信截图_17546438596237" src="https://github.com/user-attachments/assets/5b99eb88-f527-4ba1-82ba-d75af30e0792" />
+毛刺滤波是以4为单位的，当CHFVAL值不为0的时候，单次输出的时间计算为FTU_CLK/(FLTPS+1)/(CHFVAL*4)
 
 
 
