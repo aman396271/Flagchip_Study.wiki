@@ -528,6 +528,27 @@ void FTU2_OverflowCallback(FTU_HandleType *pHandle)
     ADC_Start(&g_tAdcHandle0);
 }
 ```
+## TRGSEL触发
+<img width="1084" height="1507" alt="image" src="https://github.com/user-attachments/assets/dd0e2275-8460-475c-a1b6-7512cc67a735" />
+
+使用FTU的重装载作为触发源：
+```
+FTU2->TRIGCONF = 1<<6;		// Reload Trigger Enable
+FTU2->CONF = 1<<11;		// Reload Trigger on Reload Point
+```
+将触发源进行对应：
+```
+TRGSEL_SetTargetTriggerSource(TRGSEL_INSTANCE_0,TRGSEL0_TARGET_ADC0_TRG0,TRGSEL0_SRC_FTU2_RELOAD_TRG);
+```
+选择ADC的触发源和触发方式：
+```
+.eTriggerSel		= ADC_TRIGGER_SEL_TRGSEL,
+.eTriggerMode 		= ADC_TRIGMODE_RISING_EDGE,
+```
+注意：在不使用discontinuous mode 1(SEQ_MOD=3)时，pre-triggers是不奏效的，不需要设置
+
+
+
 
 
 
