@@ -483,7 +483,9 @@ static const PTIMER_ChannelCfgType s_aPtimer0ChannelCfg[PTIMER0_CHN_NUM_EN] =
 # ADC的触发
 <img width="1075" height="745" alt="image" src="https://github.com/user-attachments/assets/e8085f02-2df2-4629-a267-acc2b79d7146" />
 ## 软件触发，单次中断
-```C
+
+
+```
 static const ADC_InitType  tAdc0InitCfg = {
 	.pAdcResultBuffer 	= s_aAdc0ResultBuf,
 	.eTriggerMode 		= ADC_TRIGMODE_SW,
