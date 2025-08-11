@@ -480,7 +480,52 @@ static const PTIMER_ChannelCfgType s_aPtimer0ChannelCfg[PTIMER0_CHN_NUM_EN] =
 ```
 不再是自动触发的链式结构，而是根据DelayCnt触发
 
+# ADC的触发
+<img width="1075" height="745" alt="image" src="https://github.com/user-attachments/assets/e8085f02-2df2-4629-a267-acc2b79d7146" />
+## 软件触发，单次中断
+```C
+static const ADC_InitType  tAdc0InitCfg = {
+	.pAdcResultBuffer 	= s_aAdc0ResultBuf,
+	.eTriggerMode 		= ADC_TRIGMODE_SW,
+	.eSequenceMode   	= ADC_SEQMODE_SINGLE,
+	.eResolution		= ADC_RESOLUTION_12_BIT,
+	.eVoltageRef		= ADC_REF_INTERNAL,
+	.eClockDivider		= ADC_CLOCK_DIV_1,
+	.aSampleTimes[0] 	= 4U,
+	.aSampleTimes[1] 	= 10U,
+	.aSampleTimes[2]	= 40U,
+	.aSampleTimes[3] 	= 80U,
+	.bConversionCompleteIntEn	= true,
+	.pConvCompleteCallback		= ADC0_CompleteCallback,
+};
 
+void Bsp_ADC0_Init(void)
+{
+    g_tAdcHandle0.eInstance       	= ADC_INSTANCE_0;
+    ADC_Init(&g_tAdcHandle0, &tAdc0InitCfg);
+    for(int i = 0;i < ADC0_CHN_NUM_EN;i++)
+    {
+    	 ADC_InitChannel(&g_tAdcHandle0, s_ADC0_Channels, ADC0_CHN_NUM_EN);
+    }
+    ADC_Enable(&g_tAdcHandle0);
+}
+
+float Vadc;
+void ADC0_CompleteCallback(struct _ADC_HandleType *pHandle, const uint32_t *const pBuff)
+{
+	(void) pHandle;
+	(void) pBuff;
+	Vadc = (float)s_aAdc0ResultBuf[0]/4096.0f*5.0f;
+}
+
+//使用FTU中断来开启ADC
+void FTU2_OverflowCallback(FTU_HandleType *pHandle)
+{
+	(void) pHandle;
+	printf_flag = 1;
+    ADC_Start(&g_tAdcHandle0);
+}
+```
 
 
 
