@@ -75,6 +75,26 @@ MEMORY
   APP_B_BANK           (RX)  : ORIGIN = 0x00088000, LENGTH = 480K
 在实际操作中，Bootloader程序其Flash区域仍未从0开始的1MB，否则在执行跳转时会超出Flash范围而Fault，A或B的APP代码ld文件需要更改，一般Bootloader还需要单独分配版本号空间和校验内容空间，但目前测试暂且不加
 
+## 对于.ld文件中SECTION段的详细解读
+例如:
+```
+.boot_text :                 /* 输出段名称，用户自定义 */
+{
+    . = ALIGN(1024);         /* 地址对齐，保证向量表按 1KB 边界对齐 */
+    __app_vector_start__ = .; /* 定义符号，标记向量表起始地址 */
+    KEEP(*(.isr_vector))      /* “.isr_vector”向量表名称，必须与 .S文件 中的内容一致，否则会死机 */
+    __app_vector_end__ = .;   /* 定义符号，标记向量表结束地址 */
+    *(.text*)                 /* 收集所有输入段“.text”及其子段（代码） */
+    *(.rodata*)               /* 收集所有输入段“.rodata”及其子段（常量、字符串） */
+    *(.text*)                /* .text* sections (code) */
+    *(.rodata*)              /* .rodata* sections (constants, strings, etc.) */
+    *(.init)                 /* section used in crti.o files */
+    *(.fini)                 /* section used in crti.o files */
+    *(.eh_frame)             /* section used in crtbegin.o files */
+} > BOOTLOADER                /* 放到 BOOTLOADER 这个内存区域 */
+```
+
+
 ## SRec机制
 程序更新的代码通讯机制为SRec，可直接在eclipse的Build step中加入`arm-none-eabi-objcopy -O srec --srec-forceS3  "${BuildArtifactFileBaseName}.elf" "${BuildArtifactFileBaseName}.srec"`
 具体的SRec机制可谷歌，在Demo中有我手搓的解析代码
