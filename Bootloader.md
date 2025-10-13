@@ -100,7 +100,23 @@ MEMORY
 具体的SRec机制可谷歌，在Demo中有我手搓的解析代码
 
 ## **具体执行**
+Jump Code
+```C
+typedef void (*pFunc)(void);
+bool JumpToApp(uint32_t app_base)
+{
+    uint32_t *vector_table = (uint32_t *)app_base;
+	uint32_t msp = vector_table[0];
+	uint32_t reset = vector_table[1];
+	pFunc app_reset_handler = (pFunc)(reset | 0x1);		//Thumb 位强制置 1（| 0x1），保证跳转到 App 时 CPU 处于 Thumb 模式
 
+	__disable_irq();
+	SCB->VTOR = app_base;
+	__set_MSP(msp);
+	app_reset_handler();
+	while(1);
+}
+```
 
 
 
